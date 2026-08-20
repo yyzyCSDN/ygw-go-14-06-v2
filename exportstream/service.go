@@ -41,6 +41,12 @@ func (service *Service) Export(ctx context.Context, plan ExportPlan, sink Stream
 	progress := service.checkpoints.Load(plan.BatchID)
 	for index := progress.Sequence; index < len(chunks); index++ {
 		offset := 0
+		// Resume the in-flight chunk from its confirmed byte offset. Only the
+		// chunk the previous attempt was working on can have a partial offset;
+		// every chunk after it starts fresh.
+		if index == progress.Sequence {
+			offset = progress.Offset
+		}
 		nextOffset, writeErr := WriteChunk(ctx, sink, chunks[index], offset)
 		if writeErr != nil {
 			failed := Progress{Sequence: index, Offset: nextOffset}

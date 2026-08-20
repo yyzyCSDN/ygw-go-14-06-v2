@@ -23,10 +23,15 @@ func WriteChunk(ctx context.Context, sink StreamSink, chunk Chunk, offset int) (
 		if written < 0 || written > len(chunk.Data)-offset {
 			return 0, fmt.Errorf("%w: sink reported %d bytes", ErrPartialWrite, written)
 		}
+		// Account for the bytes the sink confirmed before deciding whether the
+		// write failed. A sink may accept a prefix of the buffer and then error,
+		// and that prefix is durable: on resume we must continue past it rather
+		// than rewrite confirmed data. Advancing offset here ensures the value
+		// returned alongside an error reflects the position actually reached.
+		offset += written
 		if err != nil {
 			return offset, fmt.Errorf("write chunk %d at %d: %w", chunk.Sequence, offset, err)
 		}
-		offset += written
 		if written == 0 {
 			return offset, io.ErrNoProgress
 		}
