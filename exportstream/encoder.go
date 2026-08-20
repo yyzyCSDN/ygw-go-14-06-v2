@@ -11,9 +11,6 @@ type wireRecord struct {
 	CreatedAt string `json:"created_at"`
 }
 
-func runeLength(data []byte) int    { return len([]rune(string(data))) }
-func recordRunes(record Record) int { encoded, _ := EncodeRecord(record); return runeLength(encoded) }
-
 func EncodeRecord(record Record) ([]byte, error) {
 	if record.ID == "" {
 		return nil, fmt.Errorf("%w: missing id", ErrInvalidRecord)
@@ -26,10 +23,13 @@ func EncodeRecord(record Record) ([]byte, error) {
 	return append(encoded, '\n'), nil
 }
 
+// EncodedLength returns the encoded byte length of record. The chunk budget is
+// measured in encoded bytes, so callers must use this — not a rune/character
+// count — when checking against MaxChunkBytes.
 func EncodedLength(record Record) (int, error) {
 	encoded, err := EncodeRecord(record)
 	if err != nil {
 		return 0, err
 	}
-	return runeLength(encoded), nil
+	return len(encoded), nil
 }

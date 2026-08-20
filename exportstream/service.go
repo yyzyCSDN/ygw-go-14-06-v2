@@ -16,7 +16,10 @@ func NewService(checkpoints *MemoryCheckpoint) *Service {
 
 func (service *Service) ValidatePlanBudget(plan ExportPlan) error {
 	for _, record := range plan.Records {
-		size := recordRunes(record)
+		size, err := EncodedLength(record)
+		if err != nil {
+			return err
+		}
 		if size > plan.MaxChunkBytes {
 			return fmt.Errorf("%w: %s requires %d bytes", ErrRecordTooLarge, record.ID, size)
 		}
