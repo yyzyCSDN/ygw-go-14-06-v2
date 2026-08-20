@@ -46,7 +46,7 @@ func (s *Store) Check(id model.LeaseID, owner string, epoch uint64) error {
 	if current.ExpiresAt.Before(s.clock.Now()) {
 		return model.ErrLeaseExpired
 	}
-	if current.Owner != owner {
+	if current.Owner != owner || current.Epoch != epoch {
 		return model.ErrLeaseConflict
 	}
 	return nil
@@ -59,7 +59,7 @@ func (s *Store) Release(id model.LeaseID, owner string, epoch uint64) error {
 	if !ok {
 		return model.ErrNotFound
 	}
-	if current.Owner != owner {
+	if current.Owner != owner || current.Epoch != epoch {
 		return model.ErrLeaseConflict
 	}
 	current.Released = true

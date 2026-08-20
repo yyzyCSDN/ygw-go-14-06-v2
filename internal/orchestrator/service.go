@@ -44,7 +44,7 @@ func (s *Service) Capture(ctx context.Context, snapshot model.Snapshot, owner st
 		snapshot.CreatedAt = s.Clock.Now()
 	}
 	snapshot.State = model.StateStaged
-	leaseValue, err := s.Leases.Acquire(model.LeaseID("snapshot-"+string(snapshot.ID)), owner, 5*time.Minute)
+	leaseValue, err := s.acquire(ctx, model.LeaseID("snapshot-"+string(snapshot.ID)), owner, 5*time.Minute)
 	if err != nil {
 		return manifest.Document{}, err
 	}
@@ -61,6 +61,23 @@ func (s *Service) Capture(ctx context.Context, snapshot model.Snapshot, owner st
 	doc := s.Manifests.Publish(mustSnapshot(s.Catalog.Get(snapshot.ID)))
 	s.Audit.Append("published", snapshot.ID)
 	return doc, nil
+}
+
+// acquire obtains a lease and verifies that the returned owner and epoch are
+// actually fenced before any mutation starts. Without the epoch check a stale
+// worker can mistake a lease it no longer holds for its own.
+func (s *Service) acquire(ctx context.Context, id model.LeaseID, owner string, ttl time.Duration) (model.Lease, error) {
+	if err := ctx.Err(); err != nil {
+		return model.Lease{}, err
+	}
+	leaseValue, err := s.Leases.Acquire(id, owner, ttl)
+	if err != nil {
+		return model.Lease{}, err
+	}
+	if err := lease.Require(owner, leaseValue, leaseValue.Epoch); err != nil {
+		return model.Lease{}, err
+	}
+	return leaseValue, nil
 }
 
 func mustSnapshot(snapshot model.Snapshot, err error) model.Snapshot {

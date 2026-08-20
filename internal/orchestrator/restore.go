@@ -29,7 +29,7 @@ func (s *Service) Restore(ctx context.Context, plan restore.Plan) (RestoreResult
 		return RestoreResult{}, err
 	}
 	cursor := restore.Cursor{SnapshotID: plan.SnapshotID}
-	leaseValue, err := s.Leases.Acquire(model.LeaseID("restore-"+string(plan.SnapshotID)), plan.CreatedFor, 5*time.Minute)
+	leaseValue, err := s.acquire(ctx, model.LeaseID("restore-"+string(plan.SnapshotID)), plan.CreatedFor, 5*time.Minute)
 	if err != nil {
 		return RestoreResult{}, err
 	}
