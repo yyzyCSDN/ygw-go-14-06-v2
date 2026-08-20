@@ -24,7 +24,7 @@ func (s *Server) health(w http.ResponseWriter, _ *http.Request) {
 	_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 }
 func (s *Server) list(w http.ResponseWriter, _ *http.Request) {
-	ids := s.Catalog.IDs()
+	ids := s.Catalog.ActiveIDs()
 	writeJSON(w, http.StatusOK, map[string]any{"count": len(ids), "ids": ids})
 }
 func (s *Server) snapshot(w http.ResponseWriter, r *http.Request) {

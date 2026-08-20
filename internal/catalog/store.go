@@ -78,3 +78,20 @@ func (s *Store) IDs() []model.SnapshotID {
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 	return ids
 }
+
+// ActiveIDs returns the IDs of snapshots that retention has not expired,
+// sorted ascending. Expired artifacts must not appear in customer-facing
+// summaries or catalog listings.
+func (s *Store) ActiveIDs() []model.SnapshotID {
+	s.mu.RLock()
+	ids := make([]model.SnapshotID, 0, len(s.snapshots))
+	for id, snapshot := range s.snapshots {
+		if snapshot.State == model.StateExpired {
+			continue
+		}
+		ids = append(ids, id)
+	}
+	s.mu.RUnlock()
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	return ids
+}

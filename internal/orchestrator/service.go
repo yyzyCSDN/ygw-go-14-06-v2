@@ -115,7 +115,7 @@ func (s *Service) MaterializedDiff(id model.SnapshotID, snapshot model.Snapshot)
 // ActiveSummary reports only snapshots that have not been expired by
 // retention. Expired artifacts must not inflate customer-facing counts.
 func (s *Service) ActiveSummary() reporter.Summary {
-	ids := s.Catalog.IDs()
+	ids := s.Catalog.ActiveIDs()
 	verified := 0
 	for _, id := range ids {
 		if _, err := s.Verify.Receipt(id); err == nil {

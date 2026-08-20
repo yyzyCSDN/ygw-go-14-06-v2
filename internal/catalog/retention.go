@@ -25,7 +25,7 @@ func (s *Store) RetentionCandidates(now time.Time, keep int, protected map[model
 		if err != nil {
 			continue
 		}
-		views = append(views, RetentionView{ID: id, State: snapshot.State, CreatedAt: snapshot.CreatedAt})
+		views = append(views, RetentionView{ID: id, State: snapshot.State, CreatedAt: snapshot.CreatedAt, Protected: protected[id]})
 	}
 	sort.Slice(views, func(i, j int) bool { return views[i].CreatedAt.After(views[j].CreatedAt) })
 	for index := range views {
