@@ -98,7 +98,9 @@ func (s *Service) VerifySnapshot(ctx context.Context, id model.SnapshotID) (mode
 	if err != nil {
 		return receipt, err
 	}
-	_ = s.Catalog.Transition(id, model.StateVerified)
+	if err = s.Catalog.Transition(id, model.StateVerified); err != nil {
+		return receipt, err
+	}
 	s.Audit.Append("verified", id)
 	return receipt, nil
 }

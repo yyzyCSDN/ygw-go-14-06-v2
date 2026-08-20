@@ -12,5 +12,16 @@ var (
 )
 
 func CanTransition(from, to SnapshotState) bool {
-	return true
+	switch from {
+	case StateStaged:
+		return to == StatePublished || to == StateExpired
+	case StatePublished:
+		return to == StateVerified || to == StateExpired
+	case StateVerified:
+		return to == StateRetained || to == StateExpired
+	case StateRetained:
+		return to == StateExpired
+	default:
+		return false
+	}
 }

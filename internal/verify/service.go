@@ -17,7 +17,7 @@ type Service struct {
 func New() *Service { return &Service{receipts: map[model.SnapshotID]model.VerificationReceipt{}} }
 
 func (s *Service) Check(snapshot model.Snapshot, now time.Time) (model.VerificationReceipt, error) {
-	if snapshot.ID == "" || len(snapshot.Chunks) == 0 {
+	if snapshot.ID == "" || len(snapshot.Chunks) == 0 || snapshot.State != model.StatePublished {
 		return model.VerificationReceipt{}, model.ErrInvalidState
 	}
 	hash := sha256.Sum256([]byte(strings.Join(snapshot.Chunks, "|")))
