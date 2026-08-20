@@ -78,3 +78,22 @@ func (s *Store) IDs() []model.SnapshotID {
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 	return ids
 }
+
+func (s *Store) IsExpired(id model.SnapshotID) bool {
+	snapshot, err := s.Get(id)
+	return err == nil && snapshot.State == model.StateExpired
+}
+
+// ActiveIDs returns snapshots that are still visible to callers. Expired
+// snapshots must disappear from reports and HTTP listings instead of being
+// counted as active artifacts.
+func (s *Store) ActiveIDs() []model.SnapshotID {
+	ids := s.IDs()
+	active := make([]model.SnapshotID, 0, len(ids))
+	for _, id := range ids {
+		if !s.IsExpired(id) {
+			active = append(active, id)
+		}
+	}
+	return active
+}
