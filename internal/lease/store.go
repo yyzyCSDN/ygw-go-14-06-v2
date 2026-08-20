@@ -46,7 +46,10 @@ func (s *Store) Check(id model.LeaseID, owner string, epoch uint64) error {
 	if current.ExpiresAt.Before(s.clock.Now()) {
 		return model.ErrLeaseExpired
 	}
-	if current.Owner != owner {
+	// The epoch is the fencing token: reject callers holding a stale
+	// generation so an expired worker cannot inspect a lease it no longer
+	// owns, even when the owner name has been reused by a newer worker.
+	if current.Owner != owner || current.Epoch != epoch {
 		return model.ErrLeaseConflict
 	}
 	return nil
@@ -59,7 +62,10 @@ func (s *Store) Release(id model.LeaseID, owner string, epoch uint64) error {
 	if !ok {
 		return model.ErrNotFound
 	}
-	if current.Owner != owner {
+	// The epoch is the fencing token: only the holder of the current
+	// generation may release the lease, so a stale worker cannot drop one
+	// it no longer owns even when the owner name is reused.
+	if current.Owner != owner || current.Epoch != epoch {
 		return model.ErrLeaseConflict
 	}
 	current.Released = true
