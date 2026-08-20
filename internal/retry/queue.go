@@ -14,16 +14,18 @@ type Item struct {
 	Generation uint64
 }
 type Queue struct {
-	mu    sync.Mutex
-	items map[string]Item
+	mu          sync.Mutex
+	items       map[string]Item
+	generations map[string]uint64
 }
 
-func New() *Queue { return &Queue{items: map[string]Item{}} }
+func New() *Queue { return &Queue{items: map[string]Item{}, generations: map[string]uint64{}} }
 
 func (q *Queue) Enqueue(key string, due time.Time) Item {
 	q.mu.Lock()
 	defer q.mu.Unlock()
-	item := Item{Key: key, Attempt: 1, Due: due}
+	q.generations[key]++
+	item := Item{Key: key, Attempt: 1, Due: due, Generation: q.generations[key]}
 	q.items[key] = item
 	return item
 }
@@ -31,7 +33,7 @@ func (q *Queue) Reschedule(key string, due time.Time) (Item, bool) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	current, ok := q.items[key]
-	if !ok {
+	if !ok || current.Cancelled {
 		return Item{}, false
 	}
 	current.Attempt++

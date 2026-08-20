@@ -14,6 +14,9 @@ type Runner struct {
 	Tracker *status.Tracker
 	Clock   func() time.Time
 	Handler Handler
+	// MaxAttempts bounds how many attempts a retry item may consume. Items
+	// that exceed the bound are cancelled instead of running again.
+	MaxAttempts int
 }
 
 func (r *Runner) Run(ctx context.Context) int {
@@ -27,6 +30,11 @@ func (r *Runner) Run(ctx context.Context) int {
 	for _, item := range r.Queue.Due(r.Clock()) {
 		if err := ctx.Err(); err != nil {
 			break
+		}
+		if r.MaxAttempts > 0 && item.Attempt > r.MaxAttempts {
+			r.Queue.Cancel(item.Key)
+			r.Tracker.Record(item.Key, "failed", "max attempts", r.Clock())
+			continue
 		}
 		r.Tracker.Record(item.Key, "running", "attempt", r.Clock())
 		if r.Handler != nil && r.Handler(ctx, item) != nil {
