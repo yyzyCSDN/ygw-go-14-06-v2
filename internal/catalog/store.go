@@ -59,7 +59,11 @@ func (s *Store) Transition(id model.SnapshotID, next model.SnapshotState) error 
 	if !ok {
 		return model.ErrNotFound
 	}
+	if err := model.RequireTransition(snapshot.State, next); err != nil {
+		return err
+	}
 	snapshot.State = next
+	snapshot.Version++
 	s.snapshots[id] = snapshot
 	return nil
 }
