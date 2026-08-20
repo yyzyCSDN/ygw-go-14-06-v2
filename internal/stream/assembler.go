@@ -5,11 +5,15 @@ import "bytes"
 type Assembler struct{ frames []Frame }
 
 func (a *Assembler) Add(frame Frame) error {
-	a.frames = append(a.frames, frame)
+	next := uint64(len(a.frames))
+	if frame.Sequence != next {
+		return Validate(append(a.frames, frame))
+	}
+	a.frames = append(a.frames, Frame{Sequence: frame.Sequence, Final: frame.Final, Payload: append([]byte(nil), frame.Payload...)})
 	return nil
 }
 func (a *Assembler) Complete() bool {
-	return len(a.frames) > 0
+	return Validate(a.frames) == nil && len(a.frames) > 0 && a.frames[len(a.frames)-1].Final
 }
 func (a *Assembler) Bytes() []byte {
 	var output bytes.Buffer
@@ -18,4 +22,4 @@ func (a *Assembler) Bytes() []byte {
 	}
 	return output.Bytes()
 }
-func (a *Assembler) Frames() []Frame { return a.frames }
+func (a *Assembler) Frames() []Frame { return append([]Frame(nil), a.frames...) }
