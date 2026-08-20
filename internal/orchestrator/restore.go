@@ -25,6 +25,9 @@ func (s *Service) BeginRestore(ctx context.Context, id model.SnapshotID, target 
 	return restore.Build(snapshot, target)
 }
 func (s *Service) Restore(ctx context.Context, plan restore.Plan) (RestoreResult, error) {
+	if err := plan.Validate(); err != nil {
+		return RestoreResult{}, err
+	}
 	cursor := restore.Cursor{SnapshotID: plan.SnapshotID}
 	leaseValue, err := s.acquire(ctx, model.LeaseID("restore-"+string(plan.SnapshotID)), plan.CreatedFor, 5*time.Minute)
 	if err != nil {

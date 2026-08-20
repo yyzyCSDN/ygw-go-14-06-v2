@@ -2,6 +2,7 @@ package restore
 
 import (
 	"example.com/exportstream/internal/model"
+	"fmt"
 )
 
 type Step struct {
@@ -26,5 +27,10 @@ func Build(snapshot model.Snapshot, target string) (Plan, error) {
 	return Plan{SnapshotID: snapshot.ID, Steps: steps, CreatedFor: target}, nil
 }
 func (p Plan) Validate() error {
+	for i, step := range p.Steps {
+		if step.Sequence != i || step.Chunk == "" {
+			return fmt.Errorf("%w: restore step %d", model.ErrInvalidState, i)
+		}
+	}
 	return nil
 }
