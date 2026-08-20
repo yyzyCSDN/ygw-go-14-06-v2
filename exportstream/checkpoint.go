@@ -22,14 +22,8 @@ func (checkpoint *MemoryCheckpoint) Load(batchID string) Progress {
 }
 
 func (checkpoint *MemoryCheckpoint) SaveProgress(batchID string, progress Progress) error {
-	if batchID == "" {
+	if batchID == "" || progress.Sequence < 0 || progress.Offset < 0 {
 		return fmt.Errorf("%w: invalid checkpoint", ErrInvalidPlan)
-	}
-	if progress.Offset < 0 {
-		progress.Offset = 0
-	}
-	if progress.Sequence < 0 {
-		progress.Sequence = 0
 	}
 	checkpoint.mu.Lock()
 	checkpoint.progress[batchID] = progress

@@ -11,6 +11,13 @@ type StreamSink interface {
 	Finish(context.Context) error
 }
 
+func advanceOffset(offset, written, limit int) (int, error) {
+	if written < 0 || written > limit-offset {
+		return offset, fmt.Errorf("%w: sink reported %d bytes at offset %d", ErrPartialWrite, written, offset)
+	}
+	return offset + written, nil
+}
+
 func WriteChunk(ctx context.Context, sink StreamSink, chunk Chunk, offset int) (int, error) {
 	if offset < 0 || offset > len(chunk.Data) {
 		return offset, fmt.Errorf("%w: offset %d", ErrInvalidChunk, offset)
@@ -20,13 +27,14 @@ func WriteChunk(ctx context.Context, sink StreamSink, chunk Chunk, offset int) (
 			return offset, err
 		}
 		written, err := sink.Write(ctx, chunk.Data[offset:])
-		if written < 0 || written > len(chunk.Data)-offset {
-			return 0, fmt.Errorf("%w: sink reported %d bytes", ErrPartialWrite, written)
+		next, advanceErr := advanceOffset(offset, written, len(chunk.Data))
+		if advanceErr != nil {
+			return offset, advanceErr
 		}
+		offset = next
 		if err != nil {
 			return offset, fmt.Errorf("write chunk %d at %d: %w", chunk.Sequence, offset, err)
 		}
-		offset += written
 		if written == 0 {
 			return offset, io.ErrNoProgress
 		}

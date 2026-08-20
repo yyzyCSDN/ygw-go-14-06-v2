@@ -27,6 +27,13 @@ func (service *Service) ValidatePlanBudget(plan ExportPlan) error {
 	return nil
 }
 
+func (service *Service) startOffset(chunks []Chunk, index int, progress Progress) int {
+	if index == progress.Sequence {
+		return progress.Offset
+	}
+	return 0
+}
+
 func (service *Service) Export(ctx context.Context, plan ExportPlan, sink StreamSink) (Receipt, error) {
 	if err := service.ValidatePlanBudget(plan); err != nil {
 		return Receipt{}, err
@@ -40,11 +47,10 @@ func (service *Service) Export(ctx context.Context, plan ExportPlan, sink Stream
 	}
 	progress := service.checkpoints.Load(plan.BatchID)
 	for index := progress.Sequence; index < len(chunks); index++ {
-		offset := 0
+		offset := service.startOffset(chunks, index, progress)
 		nextOffset, writeErr := WriteChunk(ctx, sink, chunks[index], offset)
 		if writeErr != nil {
-			failed := Progress{Sequence: index, Offset: nextOffset}
-			_ = service.checkpoints.SaveProgress(plan.BatchID, failed)
+			_ = service.checkpoints.SaveProgress(plan.BatchID, Progress{Sequence: index, Offset: nextOffset})
 			return Receipt{}, writeErr
 		}
 		if err := service.checkpoints.SaveProgress(plan.BatchID, Progress{Sequence: index + 1}); err != nil {
