@@ -42,7 +42,10 @@ func (s *Service) Restore(ctx context.Context, plan restore.Plan) (RestoreResult
 			return RestoreResult{Plan: plan, Cursor: cursor}, err
 		}
 	}
-	_, _ = s.Journal.Append(model.Operation{ID: journalID(plan.SnapshotID), Kind: "restore", SnapshotID: plan.SnapshotID, At: s.Clock.Now()})
+	_, err = s.Journal.Append(model.Operation{ID: journalID(plan.SnapshotID), Kind: "restore", SnapshotID: plan.SnapshotID, At: s.Clock.Now()})
+	if err != nil {
+		return RestoreResult{}, err
+	}
 	s.Audit.Append("restored", plan.SnapshotID)
 	return RestoreResult{Plan: plan, Cursor: cursor, Completed: cursor.Completed}, nil
 }

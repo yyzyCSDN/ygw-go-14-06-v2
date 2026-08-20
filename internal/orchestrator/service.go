@@ -52,7 +52,9 @@ func (s *Service) Capture(ctx context.Context, snapshot model.Snapshot, owner st
 	if err := s.Catalog.Stage(snapshot); err != nil {
 		return manifest.Document{}, err
 	}
-	_, _ = s.Journal.Append(model.Operation{ID: model.OperationID("stage-" + string(snapshot.ID)), Kind: "stage", SnapshotID: snapshot.ID, At: s.Clock.Now()})
+	if _, err := s.Journal.Append(model.Operation{ID: model.OperationID("stage-" + string(snapshot.ID)), Kind: "stage", SnapshotID: snapshot.ID, At: s.Clock.Now()}); err != nil {
+		return manifest.Document{}, err
+	}
 	if err := s.Catalog.Transition(snapshot.ID, model.StatePublished); err != nil {
 		return manifest.Document{}, err
 	}
