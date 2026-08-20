@@ -11,8 +11,11 @@ type wireRecord struct {
 	CreatedAt string `json:"created_at"`
 }
 
-func runeLength(data []byte) int    { return len([]rune(string(data))) }
-func recordRunes(record Record) int { encoded, _ := EncodeRecord(record); return runeLength(encoded) }
+// WireBytes reports the exact number of bytes a wire representation occupies.
+// Every layer that enforces chunk budgets must measure encoded bytes, not
+// Unicode code points, so records containing multi-byte runes cannot slip
+// past the configured limit.
+func WireBytes(data []byte) int { return len(data) }
 
 func EncodeRecord(record Record) ([]byte, error) {
 	if record.ID == "" {
@@ -31,5 +34,5 @@ func EncodedLength(record Record) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	return runeLength(encoded), nil
+	return WireBytes(encoded), nil
 }
