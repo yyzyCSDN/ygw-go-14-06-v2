@@ -87,6 +87,9 @@ func mustSnapshot(snapshot model.Snapshot, err error) model.Snapshot {
 	return snapshot
 }
 func (s *Service) VerifySnapshot(ctx context.Context, id model.SnapshotID) (model.VerificationReceipt, error) {
+	if err := ctx.Err(); err != nil {
+		return model.VerificationReceipt{}, err
+	}
 	snapshot, err := s.Catalog.Get(id)
 	if err != nil {
 		return model.VerificationReceipt{}, err
@@ -95,7 +98,10 @@ func (s *Service) VerifySnapshot(ctx context.Context, id model.SnapshotID) (mode
 	if err != nil {
 		return receipt, err
 	}
-	_ = s.Catalog.Transition(id, model.StateVerified)
+	if err = s.Catalog.Transition(id, model.StateVerified); err != nil {
+		return receipt, err
+	}
+	s.Audit.Append("verified", id)
 	return receipt, nil
 }
 func (s *Service) MaterializedDiff(id model.SnapshotID, snapshot model.Snapshot) (string, error) {
@@ -110,5 +116,11 @@ func (s *Service) MaterializedDiff(id model.SnapshotID, snapshot model.Snapshot)
 // retention. Expired artifacts must not inflate customer-facing counts.
 func (s *Service) ActiveSummary() reporter.Summary {
 	ids := s.Catalog.ActiveIDs()
-	return reporter.Build(ids, 0, s.Audit.Events())
+	verified := 0
+	for _, id := range ids {
+		if _, err := s.Verify.Receipt(id); err == nil {
+			verified++
+		}
+	}
+	return reporter.Build(ids, verified, s.Audit.Events())
 }
